@@ -15,6 +15,7 @@ impl App {
             Hit::RunCancel => self.close_run_dialog(),
             Hit::RunBrowse => self.browse_file(),
             Hit::RunPanel => self.run_input.set_focus(), // клик по панели не должен отбирать ввод у поля
+            Hit::Nuevo(z) => self.clic_nuevo(hwnd, z),
             Hit::NavToggle => {
                 let mut ui = self.ui.borrow_mut();
                 ui.nav_open = !ui.nav_open;
@@ -124,11 +125,14 @@ impl App {
     }
 
     pub fn on_wheel(&self, delta: i16) {
+        if self.rueda_en_equipos(delta) {
+            return;
+        }
         let mut ui = self.ui.borrow_mut();
-        ui.scroll -= delta as f64 / 120.0 * 3.0 * (ROW_H * self.scale).round();
-        ui.tip = None;
+        ui.scroll -= delta as f64 / 120.0 * 3.0 * self.alto_fila(&ui);
+        let tip = ui.tip.take().is_some();
         drop(ui);
-        self.invalidate();
+        self.invalida_lista(tip);
     }
 
     pub fn on_rbutton_up(&self, hwnd: HWND, x: i32, y: i32) {
@@ -208,7 +212,8 @@ impl App {
             Btn::BoostOn => self.do_act(Act::BoostOn),
             Btn::BoostOff => self.do_act(Act::BoostOff),
             Btn::More => {
-                let items = self.more_menu();
+                let mut items = self.more_menu();
+                self.menu_aspecto(&mut items);
                 let r = self.ui.borrow().lay.as_ref().and_then(|l| l.buttons.iter().find(|x| x.1 == Btn::More).map(|x| x.0));
                 if let Some(r) = r {
                     self.popup(hwnd, &items, r.r - 220, r.b + 2);

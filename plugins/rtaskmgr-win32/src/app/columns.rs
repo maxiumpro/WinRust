@@ -27,6 +27,7 @@ impl App {
                 None => {
                     d.cfg.cols.remove(&(page as usize));
                     d.cfg.colw.remove(&(page as usize));
+                    crate::aspecto::olvida_anchos(&mut d.cfg, page);
                 }
             }
         }
@@ -79,7 +80,7 @@ impl App {
             let Some(i) = ui.lay.as_ref().and_then(|l| l.cols.get(at).copied()) else { return };
             let Some(c) = columns(page).get(i).copied() else { return };
             let cur = ui.sort_of(page);
-            (i, if cur.0 == i { !cur.1 } else { c.align == Align::Right || c.metric.is_some() })
+            (i, if cur.0 == i { !cur.1 } else { c.align == Align::Right || c.metric.is_some() || crate::aspecto::baja_primero(page, i) })
         };
         self.sort_by(page, by);
     }

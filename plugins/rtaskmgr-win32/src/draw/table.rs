@@ -9,7 +9,7 @@ fn has_icon(page: Page, row: &Row) -> bool {
 pub fn name_x(g: &G, page: Page, row: &Row) -> i32 {
     let arrow = if matches!(page, Page::Processes | Page::Users) { g.px(18.0) } else { 0 };
     let icon = if has_icon(page, row) { g.px(16.0) + g.px(8.0) } else { 0 };
-    g.px(8.0) + g.px(4.0) + row.depth as i32 * g.px(22.0) + arrow + icon
+    g.px(8.0) + g.px(4.0) + crate::aspecto::sangria(g) + row.depth as i32 * g.px(22.0) + arrow + icon
 }
 
 impl App {
@@ -82,13 +82,14 @@ impl App {
 
         // шапка
         let sort = ui.sort_of(page);
+        let heated = th.heat0 != th.heat1; // the new look has no heat colors
         for (i, &n) in lay.cols.iter().enumerate() {
             let c = &cols[n];
             let cell = R::new(xs[i], lay.header.t, xs[i + 1], lay.header.b);
             if !g.shown(cell) {
                 continue;
             }
-            let fill = c.metric.map(|m| heat(&th, agg_value(d, m), 100.0));
+            let fill = c.metric.filter(|_| heated).map(|m| heat(&th, agg_value(d, m), 100.0));
             let hov = ui.hit == Hit::Header(i);
             let back = match fill {
                 Some(f) if sort.0 != n => if hov { f.lerp(th.text, 0.06) } else { f },
@@ -164,7 +165,7 @@ impl App {
                     continue;
                 }
                 let mut tc = th.text;
-                if let Some(Some((v, scale))) = row.heat.get(ci) {
+                if let Some(Some((v, scale))) = row.heat.get(ci).filter(|_| heated) {
                     let h = heat(&th, *v, *scale);
                     let back = if selected { h.lerp(th.text, 0.07) } else if hovered { h.lerp(th.text, 0.04) } else { h };
                     g.fill(cell, back);
@@ -175,7 +176,7 @@ impl App {
                 let text = row.cells.get(ci).map(String::as_str).unwrap_or("");
                 let inner = R::new(cell.l + g.px(8.0), cell.t, cell.r - g.px(8.0), cell.b);
                 if ci == 0 {
-                    let mut x = inner.l + g.px(4.0) + row.depth as i32 * g.px(22.0);
+                    let mut x = inner.l + g.px(4.0) + crate::aspecto::sangria(g) + row.depth as i32 * g.px(22.0);
                     if matches!(page, Page::Processes | Page::Users) {
                         if row.expandable {
                             g.glyph(R::new(x - g.px(4.0), y, x + g.px(14.0), y + row_h), if row.expanded { '\u{E70D}' } else { '\u{E76C}' }, th.dim, true);
@@ -222,7 +223,7 @@ impl App {
     // ---------------- «Что тормозит» ----------------
 }
 
-fn empty_table_msg(page: Page, ticks: u32, search: &str) -> &'static str {
+pub fn empty_table_msg(page: Page, ticks: u32, search: &str) -> &'static str {
     if !search.is_empty() {
         t!("Ничего не найдено", "Nothing found", ja: "見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Bir şey bulunamadı", tw: "找不到任何項目", ko: "검색 결과가 없습니다", uk: "Нічого не знайдено", ar: "لم يتم العثور على شيء")
     } else if ticks == 0 && matches!(page, Page::Processes | Page::Users | Page::Details | Page::Services | Page::Startup) {

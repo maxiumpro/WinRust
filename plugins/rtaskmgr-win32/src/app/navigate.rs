@@ -44,8 +44,7 @@ impl App {
         ui.sel = Some(key);
         // держим выбранную строку в видимой области
         if let Some(h) = ui.lay.as_ref().map(|l| l.rows_area.h() as f64) {
-            let rh = (ROW_H * self.scale).round();
-            let (top, bot) = (t as f64 * rh, (t as f64 + 1.0) * rh);
+            let (top, bot) = self.tramo_fila(&ui, t);
             if top < ui.scroll {
                 ui.scroll = top;
             } else if bot > ui.scroll + h {
@@ -79,7 +78,7 @@ impl App {
             self.go_page(page);
             self.invalidate();
         } else if mods & !MOD_SHIFT == 0 && self.ui.borrow().page_has_search() {
-            self.search.set_focus();
+            if crate::aspecto::activo() { self.abre_busca() } else { self.search.set_focus() }
         }
         true
     }
@@ -131,7 +130,7 @@ impl App {
         let at = {
             let ui = self.ui.borrow();
             let Some(lay) = &ui.lay else { return };
-            let below = |i: usize| lay.rows_area.t + ((i + 1) as f64 * (ROW_H * self.scale).round() - ui.scroll) as i32;
+            let below = |i: usize| lay.rows_area.t + (self.tramo_fila(&ui, i).1 - ui.scroll) as i32;
             if perf { Some((lay.perf_main.l, lay.perf_main.t)) } else { row.map(|i| (lay.rows_area.l + (40.0 * self.scale) as i32, below(i))) }
         };
         self.invalidate();

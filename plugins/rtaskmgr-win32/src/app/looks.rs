@@ -66,6 +66,9 @@ fn changed(was: &[Look], now: &[Look]) -> Option<Vec<R>> {
 impl App {
     /// After a refresh: only what looks different is painted.
     pub(super) fn invalidate_changed(&self) {
+        if crate::aspecto::activo() {
+            return self.invalidate(); // its parts are not these
+        }
         let dress = Some((winrust_common::lang(), winrust_common::style::style()));
         if self.dress.replace(dress) != dress {
             return self.invalidate();

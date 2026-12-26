@@ -67,6 +67,9 @@ pub struct Settings {
     pub summary: bool,      // сводка графиков: только графики, без списка слева и чисел
     /// Частота обновления: 0 — высокая (0,5 с), 1 — обычная (1 с), 2 — низкая (4 с), 3 — приостановлено.
     pub speed: u8,
+    pub look_new: bool,             // the look of src/aspecto; false, the default: the classic one
+    pub tone: crate::aspecto::Tono, // the resource that colors that look
+    pub colw_new: Vec<f64>,         // its column widths on Processes, from CPU to Suspicious (0: the default one)
     /// Ширины колонок, заданные перетаскиванием: номер страницы → ширины по колонкам (логические px).
     /// Нет записи или 0 — ширина по умолчанию из `columns()`.
     pub colw: HashMap<usize, Vec<f64>>,
@@ -81,7 +84,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { view: 0, sort: 2, desc: true, pos: (150, 60), size: (1000, 740), to_tray: false, tray_asked: false, theme: 2, etw: true, gpu_temp_always: false, ask_end: true, cpu_graph: 0, kernel_times: false, summary: false, speed: 1, colw: HashMap::new(), cols: HashMap::new(), hide_gpu: vec![], hide_virtual_gpu: false, rules: vec![] }
+        Self { view: 0, sort: 2, desc: true, pos: (150, 60), size: (1000, 740), to_tray: false, tray_asked: false, theme: 2, etw: true, gpu_temp_always: false, ask_end: true, cpu_graph: 0, kernel_times: false, summary: false, speed: 1, look_new: false, tone: Default::default(), colw_new: vec![], colw: HashMap::new(), cols: HashMap::new(), hide_gpu: vec![], hide_virtual_gpu: false, rules: vec![] }
     }
 }
 
@@ -100,6 +103,10 @@ pub fn render(s: &Settings) -> String {
         if !clean.is_empty() {
             t += &format!("hide_gpu={clean}\n");
         }
+    }
+    t += &format!("look={}\ntone={}\n", if s.look_new { "new" } else { "classic" }, s.tone.nombre());
+    if !s.colw_new.is_empty() {
+        t += &format!("newcolw={}\n", s.colw_new.iter().map(|w| format!("{w:.0}")).collect::<Vec<_>>().join(","));
     }
     for r in &s.rules {
         let act = match r.act {
@@ -154,6 +161,9 @@ pub fn parse(text: &str) -> Settings {
                     crate::gpu::filter::add_hidden_name(&mut s.hide_gpu, &name);
                 }
             }
+            "look" => s.look_new = v.trim() == "new",
+            "tone" => s.tone = crate::aspecto::Tono::leer(v).unwrap_or_default(),
+            "newcolw" => s.colw_new = v.split(',').take(crate::aspecto::ANCHAS).map(|x| x.parse().ok().filter(|w| (0.0..=2_000.0).contains(w)).unwrap_or(0.0)).collect(),
             "colw" => {
                 // «страница:ширина,ширина,...»
                 if let Some((p, ws)) = v.split_once(':') {

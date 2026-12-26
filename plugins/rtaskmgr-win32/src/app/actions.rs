@@ -88,6 +88,7 @@ impl App {
                 return;
             }
             Act::Export => return self.export(),
+            Act::Aspecto | Act::Ordenar(_) => return self.act_aspecto(act),
             Act::CpuGraph(v) => {
                 self.data.borrow_mut().cfg.cpu_graph = v;
                 let mut ui = self.ui.borrow_mut();

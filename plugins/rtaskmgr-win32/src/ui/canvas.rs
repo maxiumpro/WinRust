@@ -48,6 +48,9 @@ impl<'a> G<'a> {
     }
 
     pub fn round(&self, r: R, radius: i32, fill: Option<Rgb>, border: Option<Rgb>) {
+        if crate::aspecto::redondo_de_g(self, r, radius, fill, border) {
+            return;
+        }
         let corner = if winrust_common::style::style().square() { 0 } else { radius };
         unsafe {
             let brush: HBRUSH = match fill {
@@ -77,7 +80,7 @@ impl<'a> G<'a> {
 
     /// Текст в прямоугольнике. `flags` — DT_*; по умолчанию слева, по центру по вертикали, с многоточием.
     pub fn text_in(&self, r: R, s: &str, f: Font, c: Rgb, flags: u32) {
-        if s.is_empty() {
+        if s.is_empty() || crate::aspecto::texto_de_g(self, r, s, f, c, flags) {
             return;
         }
         let w: Vec<u16> = s.encode_utf16().collect();
@@ -120,6 +123,9 @@ impl<'a> G<'a> {
 
     /// Высота текста с переносом по словам при заданной ширине; слово длиннее строки (путь) тоже переносится.
     pub fn wrap_h(&self, s: &str, f: Font, w: i32) -> i32 {
+        if let Some(h) = crate::aspecto::alto_de_g(self, s, f, w) {
+            return h;
+        }
         let ws: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             let old = SelectObject(self.dc, self.fonts.get(f) as HGDIOBJ);
@@ -135,6 +141,9 @@ impl<'a> G<'a> {
     }
 
     pub fn text_w(&self, s: &str, f: Font) -> i32 {
+        if let Some(w) = crate::aspecto::ancho_de_g(self, s, f) {
+            return w;
+        }
         let w: Vec<u16> = s.encode_utf16().collect();
         unsafe {
             let old = SelectObject(self.dc, self.fonts.get(f) as HGDIOBJ);

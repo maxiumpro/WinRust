@@ -9,6 +9,8 @@ use std::{
 use winapi::um::winuser::*;
 
 mod actions;
+#[path = "../aspecto/clic.rs"]
+mod aspecto;
 mod clicks;
 mod columns;
 mod keyboard;
@@ -67,6 +69,8 @@ pub enum Hit {
     VBar,
     PerfItem(usize),
     Setting(usize),
+    /// What only the new look has.
+    Nuevo(crate::aspecto::Zona),
 }
 
 #[derive(Clone)]
@@ -100,6 +104,8 @@ pub struct Lay {
     pub run_ok: R,
     pub run_cancel: R,
     pub run_browse: R,
+    /// What the new look adds; None in the classic one.
+    pub nuevo: Option<Box<crate::aspecto::Extra>>,
 }
 
 pub struct Ui {
@@ -193,6 +199,10 @@ pub enum Act {
     CopyRow,
     ToggleCol(usize),
     ResetCols,
+    /// The new look or the classic one.
+    Aspecto,
+    /// Sort by this column, from the menu.
+    Ordenar(usize),
 }
 
 /// `Ui::last_click` key of a click on the Performance graph (double-click there toggles the graph summary view).

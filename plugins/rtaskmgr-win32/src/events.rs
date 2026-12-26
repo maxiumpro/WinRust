@@ -46,6 +46,9 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
     let minimized = std::cell::Cell::new(false);
     let a = app.clone();
     let _raw = nwg::bind_raw_event_handler(&app.win.handle, 0x10000, move |hwnd, msg, w, l| -> Option<isize> {
+        if let Some(r) = crate::aspecto::mensaje(&a, hwnd, msg, w, l) {
+            return Some(r);
+        }
         match msg {
             WM_PAINT => {
                 a.paint(hwnd);
@@ -262,6 +265,7 @@ pub(crate) fn run_loop(app: Rc<App>, show: bool) {
         }
     })
     .unwrap();
+    crate::aspecto::atender(&app);
     if show {
         // Show only after theme and paint/GATHERED handlers are bound so the first frame paints immediately
         // while tick 1 runs in the background (#2298).

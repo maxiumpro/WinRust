@@ -2,6 +2,7 @@
 #[macro_use]
 extern crate winrust_common;
 mod app;
+mod aspecto;
 mod boost;
 mod data;
 mod draw;
@@ -153,7 +154,7 @@ fn main() {
     }
     nwg::enable_visual_styles();
     nwg::init().expect("не удалось инициализировать Win32");
-    let scale = nwg::scale_factor();
+    let scale = aspecto::escala_de_prueba().unwrap_or_else(nwg::scale_factor);
     let mut font = nwg::Font::default();
     nwg::Font::builder().family("Segoe UI").size(17).build(&mut font).unwrap();
     nwg::Font::set_global_default(Some(font));
@@ -185,6 +186,7 @@ fn main() {
         .title(title)
         .build(&mut win)
         .unwrap();
+    aspecto::preparar(&win, &cfg, scale);
     // метка окна: по ней второй запуск находит это окно, не открывая доступ к процессу (UAC-граница)
     if let Some(h) = win.handle.hwnd() {
         single::mark_window(h);

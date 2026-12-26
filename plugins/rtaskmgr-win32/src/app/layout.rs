@@ -87,6 +87,7 @@ impl App {
             run_ok: R::new(0, 0, 0, 0),
             run_cancel: R::new(0, 0, 0, 0),
             run_browse: R::new(0, 0, 0, 0),
+            nuevo: None,
         };
         if ui.has_table() {
             let cols = columns(ui.page);
@@ -249,6 +250,9 @@ impl App {
 
     /// Ставит поле поиска в шапку (оно настоящее, а рамка вокруг нарисована).
     pub fn place_search(&self) {
+        if crate::aspecto::activo() {
+            return self.coloca_busca();
+        }
         let ui = self.ui.borrow();
         let Some(lay) = &ui.lay else { return };
         let show = ui.page_has_search() && !ui.run; // окно «Запустить новую задачу» убирает поиск

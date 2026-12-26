@@ -22,6 +22,7 @@ impl App {
         if mods == MOD_CONTROL && vk == 'C' as u32 && self.ui.borrow().sel.is_some() {
             return self.do_act(Act::CopyRow);
         }
+        if self.tecla_nueva(mods, vk) { return }
         if get(Action::TaskmgrSearch).matches(mods, vk) && self.ui.borrow().page_has_search() {
             unsafe { SetFocus(self.search.handle.hwnd().unwrap_or(hwnd)) };
             return;
@@ -84,7 +85,7 @@ impl App {
             let ui = self.ui.borrow();
             ui.sel.as_ref().and_then(|k| ui.rows.iter().position(|r| &r.key == k))
         };
-        let step = ((self.ui.borrow().lay.as_ref().map_or(10, |l| l.rows_area.h()) as f64 / (ROW_H * self.scale).round()) as usize).max(1);
+        let step = ((self.ui.borrow().lay.as_ref().map_or(10, |l| l.rows_area.h()) as f64 / self.alto_fila(&self.ui.borrow())) as usize).max(1);
         let target = match vk as i32 {
             VK_DOWN => Some(cur.map_or(0, |c| (c + 1).min(n - 1))),
             VK_UP => Some(cur.map_or(0, |c| c.saturating_sub(1))),
@@ -151,6 +152,7 @@ impl App {
             let ctx = BuildCtx { page: ui.page, search: &ui.search, expanded: &ui.expanded, sort: ui.sort_of(ui.page) };
             build_rows(&d, &ctx)
         };
+        crate::aspecto::ordena(&mut rows, ui.page, ui.sort_of(ui.page));
         // While the pointer is over the list the order stays put; the numbers keep refreshing in place, so a
         // process cannot move away right as it is clicked. A selection alone must not stop the sorting.
         if ui.hover_list {

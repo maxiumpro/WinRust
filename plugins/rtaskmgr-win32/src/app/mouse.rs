@@ -20,6 +20,9 @@ impl App {
                 Hit::RunCancel // клик мимо панели закрывает, как у модального окна
             };
         }
+        if let Some(h) = self.toca(ui, x, y) {
+            return h;
+        }
         if lay.nav_toggle.contains(x, y) {
             return Hit::NavToggle;
         }
@@ -84,6 +87,9 @@ impl App {
     /// The tip of the cell under the mouse: why a process is suspicious, or the whole text of a cell that is cut.
     fn cell_tip(&self, hwnd: HWND, ui: &Ui, lay: &Lay, row: usize, x: i32) -> Option<String> {
         let row = ui.rows.get(row)?;
+        if crate::aspecto::activo() && ui.page == Page::Processes {
+            return self.ayuda_de_fila(ui, lay, row, x);
+        }
         let p = (0..lay.cols.len()).find(|&p| x >= lay.col_x[p] && x < lay.col_x[p + 1])?;
         let c = lay.cols[p];
         if ui.page == Page::Processes && c == columns(ui.page).len() - 1 && !row.tip.is_empty() {
@@ -112,6 +118,10 @@ impl App {
         }
         // тянем границу колонки: ширина = начальная + сдвиг мыши
         if let Some((i, x0, w0)) = ui.col_drag {
+            if crate::aspecto::activo() && ui.page == Page::Processes {
+                drop(ui);
+                return self.arrastra_columna(i, x);
+            }
             if let Some(lay) = ui.lay.clone() {
                 let s = self.scale;
                 let j = i - 1;
@@ -136,13 +146,13 @@ impl App {
         }
         let hit = self.hit_test(&ui, x, y);
         let mut redraw = hit != ui.hit;
-        ui.hit = hit;
+        let mut before = std::mem::replace(&mut ui.hit, hit);
         if let Some((sy, s0)) = ui.drag {
             if let Some(lay) = ui.lay.clone() {
                 let (content, area) = if ui.page == Page::Performance {
                     (lay.perf_content_h, lay.perf_main.h() as f64)
                 } else {
-                    (ui.rows.len() as f64 * (ROW_H * self.scale).round(), lay.rows_area.h() as f64)
+                    (self.alto_lista(&ui), lay.rows_area.h() as f64)
                 };
                 if content > area && area > 0.0 {
                     let thumb = ((area / content) * area).max(24.0 * self.scale).min(area);
@@ -160,9 +170,13 @@ impl App {
             let icon_w = (ICON_BTN_W * self.scale).round() as i32;
             want_tip = lay.buttons.iter().find(|x| x.1 == b && !x.2.is_empty() && x.0.w() <= icon_w).map(|x| (x.2.to_string(), (x.0.l, x.0.b)));
         }
+        if want_tip.is_none() {
+            want_tip = self.ayuda(&ui, hit).map(|t| (t, (x, y)));
+        }
         if ui.tip.as_ref().is_some_and(|t| want_tip.as_ref().is_none_or(|w| w.0 != t.0)) {
             ui.tip = None;
             redraw = true;
+            before = Hit::VBar; // the tip covered more than one row
         }
         let pending = want_tip.is_some();
         drop(ui);
@@ -176,7 +190,7 @@ impl App {
             let mut t = TRACKMOUSEEVENT { cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: hwnd, dwHoverTime: 0 };
             TrackMouseEvent(&mut t);
         }
-        if redraw {
+        if redraw && !self.invalida_filas(before, hit) {
             self.invalidate();
         }
     }

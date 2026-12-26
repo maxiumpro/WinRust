@@ -89,6 +89,9 @@ impl App {
     }
 
     pub fn apply_theme(&self) {
+        if self.ajusta_aspecto() {
+            return; // the look changed, and set its own theme
+        }
         let dark = {
             let d = self.data.borrow();
             match d.cfg.theme {
@@ -98,7 +101,7 @@ impl App {
             }
         };
         let last_style = winrust_common::style::style();
-        let th = crate::ui::current_theme(dark);
+        let th = crate::aspecto::tema_actual(dark).unwrap_or_else(|| crate::ui::current_theme(dark));
         {
             let mut ui = self.ui.borrow_mut();
             ui.th = th;
